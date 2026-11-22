@@ -5,7 +5,7 @@
             :url  "https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12"}
   :dependencies [[org.clojure/clojure "1.12.7"]
                  [org.clojure/tools.logging "1.3.2"]
-                 [org.mongodb/mongodb-driver-sync "5.14.0"]
+                 [org.mongodb/mongodb-driver-sync "5.15.0"]
                  [prismatic/schema "1.4.2"]]
   :target-path "target/%s"
   :deploy-repositories [["clojars"  {:url           "https://clojars.org/repo"
@@ -22,7 +22,7 @@
                                               [nubank/matcher-combinators "3.11.0"]
                                               ;; Logging
                                               [org.slf4j/slf4j-api "2.0.20"]
-                                              [ch.qos.logback/logback-classic "1.6.7"]]
+                                              [ch.qos.logback/logback-classic "1.6.8"]]
                              :plugins        [[lein-eftest "0.6.0"]]
                              :eftest         {:multithread? true}
                              :resource-paths ["test-resources"]
