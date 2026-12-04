@@ -5,6 +5,8 @@
             [murmeli.specs :as ms])
   (:import [org.bson.types ObjectId]))
 
+(set! *warn-on-reflection* true)
+
 (def uri-gen (gen/return "mongodb://localhost:27017"))
 
 (def object-id-gen (gen/let [date gen/nat

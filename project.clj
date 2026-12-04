@@ -3,9 +3,9 @@
   :url "https://github.com/lassemaatta/murmeli"
   :license {:name "European Union Public Licence v. 1.2"
             :url  "https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12"}
-  :dependencies [[org.clojure/clojure "1.12.7"]
+  :dependencies [[org.clojure/clojure "1.12.8"]
                  [org.clojure/tools.logging "1.3.2"]
-                 [org.mongodb/mongodb-driver-sync "5.15.0"]
+                 [org.mongodb/mongodb-driver-sync "5.16.0"]
                  [prismatic/schema "1.4.2"]]
   :target-path "target/%s"
   :deploy-repositories [["clojars"  {:url           "https://clojars.org/repo"
