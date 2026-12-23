@@ -51,7 +51,7 @@
              session (.listDatabaseNames client session)
              :else   (.listDatabaseNames client))
         it (cond-> it
-             batch-size (.batchSize it))]
+             batch-size (.batchSize (int batch-size)))]
     (cond->> (cursor/->reducible it)
       keywords? (eduction (map keyword)))))
 

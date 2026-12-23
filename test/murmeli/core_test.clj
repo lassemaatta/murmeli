@@ -68,6 +68,9 @@
         (let [names (m/list-db-names conn)]
           (is (set? names))
           (is (every? keyword? names)))
+        (let [names (m/list-db-names conn :batch-size 5)]
+          (is (set? names))
+          (is (every? keyword? names)))
         (let [names (m/list-db-names conn :keywords? false)]
           (is (every? string? names))))
       (testing "list databases"
