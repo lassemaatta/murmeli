@@ -89,7 +89,7 @@
   [conn]
   (or (::session-options conn)
       (throw (ex-info "No session options specified, call `with-client-session-options`"
-                      {}))))
+                      {:conn conn}))))
 
 (defn start-session!
   ^ClientSession
