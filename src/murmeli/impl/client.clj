@@ -64,6 +64,7 @@
              name-only?
              query
              timeout-mode]}]
+  {:pre [client]}
   (let [registry (.getCodecRegistry client)
         it       (cond
                    session (.listDatabases client session PersistentHashMap)
