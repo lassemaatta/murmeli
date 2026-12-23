@@ -106,15 +106,19 @@
   {:pre [(vector? bindings)
          (= 2 (count bindings))
          (simple-symbol? sym)]}
-  `(let [conn#                   ~conn
-         session-opts#           (get-session-options conn#)
-         ^ClientSession session# (start-session! conn# session-opts#)
-         ~sym                    (with-session conn# session#)]
-     (try
-       (.startTransaction session#)
-       (let [result# (do ~@body)]
-         (.commitTransaction session#)
-         result#)
-       (catch Exception e#
-         (.abortTransaction session#)
-         (throw e#)))))
+  `(let [conn#         ~conn
+         session-opts# (get-session-options conn#)]
+     (with-open [^ClientSession session# (start-session! conn# session-opts#)]
+       (let [~sym (with-session conn# session#)]
+         (try
+           (.startTransaction session#)
+           (let [result# (do ~@body)]
+             (.commitTransaction session#)
+             result#)
+           (catch Exception e#
+             ;; Try to abort, which in itself can fail
+             (try
+               (.abortTransaction session#)
+               (catch Exception e2#
+                 (.addSuppressed e# e2#)))
+             (throw e#)))))))
