@@ -789,6 +789,10 @@
            ^String comment
            full-document
            full-document-before-change
+           resume-after
+           show-expanded-events?
+           start-after
+           start-at-operation-time
            max-await-time-ms]}]
   (->> (cond-> it
          collation-options           (.collation (make-collation collation-options))
@@ -796,6 +800,10 @@
          batch-size                  (.batchSize (int batch-size))
          full-document               (.fullDocument (get-full-document full-document))
          full-document-before-change (.fullDocumentBeforeChange (get-full-document-before-change full-document-before-change))
+         resume-after                (.resumeAfter (c/map->bson resume-after registry))
+         show-expanded-events?       (.showExpandedEvents true)
+         start-after                 (.startAfter (c/map->bson start-after registry))
+         start-at-operation-time     (.startAtOperationTime start-at-operation-time)
          max-await-time-ms           (.maxAwaitTime (long max-await-time-ms) TimeUnit/MILLISECONDS))
        cursor/->reducible-cs
        (eduction (map (fn [csd]

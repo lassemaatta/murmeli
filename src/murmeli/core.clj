@@ -882,6 +882,10 @@
   * `full-document-before-change` -- Should the stream include the original document, see [[murmeli.impl.data-interop/get-full-document-before-change]]
   * `max-await-time-ms` -- How long (milliseconds) to wait for new documents from a tailable cursor
   * `pipeline` -- Apply an aggregation pipeline against the stream
+  * `resume-after` -- Start watching the stream after this resume token
+  * `show-expanded-events?` -- Whether to include expanded events (`createIndexes`, `dropIndexes`, `modify`, `create`, ...)
+  * `start-after` -- Like `resume-after`, but starts from the next token
+  * `start-at-operation-time` -- Only produce events after this time
 
   Returns a reducible ([IReduceInit](https://github.com/clojure/clojure/blob/master/src/jvm/clojure/lang/IReduceInit.java)),
   which can be reduced (using `reduce`, `into`, `transduce`, `run!`..) to create the change steam and process the change documents as they occur.
@@ -893,7 +897,11 @@
                                           full-document
                                           full-document-before-change
                                           max-await-time-ms
-                                          pipeline]}])}
+                                          pipeline
+                                          resume-after
+                                          show-expanded-events?
+                                          start-after
+                                          ^BsonTimestamp start-at-operation-time]}])}
   [conn collection & {:as options}]
   (collection/watch conn collection options))
 
@@ -905,6 +913,10 @@
                                full-document
                                full-document-before-change
                                max-await-time-ms
-                               pipeline]}])}
+                               pipeline
+                               resume-after
+                               show-expanded-events?
+                               start-after
+                               ^BsonTimestamp start-at-operation-time]}])}
   [conn & {:as options}]
   (db/watch conn options))
