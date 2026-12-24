@@ -722,7 +722,8 @@
     :default        FullDocumentBeforeChange/DEFAULT
     :off            FullDocumentBeforeChange/OFF
     :required       FullDocumentBeforeChange/REQUIRED
-    :when-available FullDocumentBeforeChange/WHEN_AVAILABLE))
+    :when-available FullDocumentBeforeChange/WHEN_AVAILABLE
+    FullDocumentBeforeChange/DEFAULT))
 
 (def op-type->kw
   {OperationType/DELETE        :delete
