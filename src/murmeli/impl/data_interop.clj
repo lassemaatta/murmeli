@@ -789,14 +789,14 @@
            ^String comment
            full-document
            full-document-before-change
-           max-time-ms]}]
+           max-await-time-ms]}]
   (->> (cond-> it
          collation-options           (.collation (make-collation collation-options))
          comment                     (.comment comment)
          batch-size                  (.batchSize (int batch-size))
          full-document               (.fullDocument (get-full-document full-document))
          full-document-before-change (.fullDocumentBeforeChange (get-full-document-before-change full-document-before-change))
-         max-time-ms                 (.maxAwaitTime (long max-time-ms) TimeUnit/MILLISECONDS))
+         max-await-time-ms           (.maxAwaitTime (long max-await-time-ms) TimeUnit/MILLISECONDS))
        cursor/->reducible-cs
        (eduction (map (fn [csd]
                         (change-stream-document csd (fn [b] (c/bson-document->map b registry))))))))

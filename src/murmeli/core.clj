@@ -880,7 +880,7 @@
   * `comment` -- Comment for this operation
   * `full-document` -- Should the stream include the updated document, see [[murmeli.impl.data-interop/get-full-document]]
   * `full-document-before-change` -- Should the stream include the original document, see [[murmeli.impl.data-interop/get-full-document-before-change]]
-  * `max-time-ms` -- Maximum execution time on server in milliseconds
+  * `max-await-time-ms` -- How long (milliseconds) to wait for new documents from a tailable cursor
   * `pipeline` -- Apply an aggregation pipeline against the stream
 
   Returns a reducible ([IReduceInit](https://github.com/clojure/clojure/blob/master/src/jvm/clojure/lang/IReduceInit.java)),
@@ -892,7 +892,7 @@
                                           ^String comment
                                           full-document
                                           full-document-before-change
-                                          max-time-ms
+                                          max-await-time-ms
                                           pipeline]}])}
   [conn collection & {:as options}]
   (collection/watch conn collection options))
@@ -904,7 +904,7 @@
                                ^String comment
                                full-document
                                full-document-before-change
-                               max-time-ms
+                               max-await-time-ms
                                pipeline]}])}
   [conn & {:as options}]
   (db/watch conn options))
