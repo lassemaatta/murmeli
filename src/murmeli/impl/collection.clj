@@ -475,7 +475,7 @@
                    ^List (mapv (fn [m] (c/map->bson m registry)) pipeline))
         it       (cond
                    (and session pipeline) (.watch coll session pipeline PersistentHashMap)
-                   session                (.watch coll PersistentHashMap)
+                   session                (.watch coll session PersistentHashMap)
                    pipeline               (.watch coll pipeline PersistentHashMap)
                    :else                  (.watch coll PersistentHashMap))]
     (di/change-stream-iterable->reducible it registry options)))
