@@ -202,7 +202,7 @@
   "Construct a `CodecRegistry` for converting between Java classes and BSON
 
   Options:
-  * `allow-qualified?`: Accept qualified idents (keywords or symbols), even though we discard the namespace.
+  * `allow-qualified?`: Accept qualified idents (keywords or symbols) as map keys.
                         Default: `false`.
   * `keywords?`: Decode map keys as keywords instead of strings. Default: `true`.
   * `sanitize-strings?`: Remove NULL characters from strings. Default: `false`.

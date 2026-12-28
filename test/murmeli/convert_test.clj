@@ -79,22 +79,28 @@
       (is (= ["bar"] out))))
   (testing "qualified keywords"
     (is (thrown-with-msg? RuntimeException
-                          #"Cannot serialize qualified map keys"
+                          #"Cannot serialize qualified values"
                           (roundtrip {:foo/bar 1})))
     (is (thrown-with-msg? RuntimeException
-                          #"Cannot serialize qualified keywords"
+                          #"Cannot serialize qualified values"
                           (roundtrip {:foo :bar/baz})))
-    (is (= {:bar "nom"}
+    (is (= {:foo/bar "quuz/nom"}
            (roundtrip (c/registry {:keywords? true :allow-qualified? true})
-                      {:foo/bar :quuz/nom}))))
+                      {:foo/bar :quuz/nom})))
+    (is (= {:foo/bar 1}
+           (roundtrip (c/registry {:keywords? true :allow-qualified? true})
+                      {"foo/bar" 1})))
+    (is (= {:bar 1}
+           (roundtrip (c/registry {:keywords? true})
+                      {"foo/bar" 1}))))
   (testing "qualified symbols"
     (is (thrown-with-msg? RuntimeException
-                          #"Cannot serialize qualified map keys"
+                          #"Cannot serialize qualified values"
                           (roundtrip {'foo/bar 1})))
     (is (thrown-with-msg? RuntimeException
-                          #"Cannot serialize qualified symbols"
+                          #"Cannot serialize qualified values"
                           (roundtrip {:foo 'bar/baz})))
-    (is (= {:bar "nom"}
+    (is (= {:foo/bar "quuz/nom"}
            (roundtrip (c/registry {:keywords? true :allow-qualified? true})
                       {'foo/bar 'quuz/nom}))))
   (testing "list -> JSON array -> vector"

@@ -101,6 +101,36 @@
   (or (.get overrides bson-type)
       (BsonValueCodecProvider/getClassForBsonType bson-type)))
 
+(defn- k->str
+  "Convert map key `k` into a string for the BSON document"
+  [allow-qualified?]
+  (fn [k]
+    (when-not (or (string? k) (instance? Named k))
+      (throw (ex-info "Cannot represent key as a BSON string key" {:k k})))
+    (when (and (qualified-ident? k) (not allow-qualified?))
+      (throw (ex-info "Cannot serialize qualified values" {:k k})))
+    (if (qualified-ident? k)
+      ;; `:foo/bar` is persisted as `"foo/bar"`
+      (str (namespace k) "/" (name k))
+      (name k))))
+
+(defn- str->k
+  "Convert a BSON string key into a map key"
+  [keywords? allow-qualified?]
+  (cond
+    ;; keep as a string: `"foo/bar"` => `"foo/bar"`
+    (not keywords?)  identity
+    ;; convert into a keyword, possibly qualified:  `"foo/bar"` => `:foo/bar`
+    allow-qualified? keyword
+    ;; convert into a simple keyword: `"foo/bar"` => `:bar`
+    :else            (fn [s]
+                       (let [k (keyword s)]
+                         ;; DB contains "foo/bar" but client
+                         ;; say we don't allow qualified keys? => drop namespace
+                         (if (qualified-keyword? k)
+                           (keyword (name k))
+                           k)))))
+
 (defn- make-map-codec
   "Build `Codec` for `APersistentMap`."
   ^Codec [^CodecRegistry registry
@@ -109,46 +139,42 @@
           {:keys [on-read-init
                   on-assoc
                   on-read-finished]}]
-  (reify Codec
-    (getEncoderClass [_this] APersistentMap)
-    (^void encode [_this ^BsonWriter writer m ^EncoderContext ctx]
-     (.writeStartDocument writer)
-     (run! (fn [[k v]]
-             (when (and (qualified-ident? k) (not allow-qualified?))
-               (throw (ex-info "Cannot serialize qualified map keys" {:k k})))
-             (when-not (or (string? k) (instance? Named k))
-               (throw (ex-info "Cannot represent key as a BSON string key" {:k k})))
-             (.writeName writer (name k))
-             (if (nil? v)
-               (.writeNull writer)
-               (let [clazz (class v)
-                     c     (.get registry clazz)]
-                 (.encodeWithChildContext ctx c writer v))))
-           m)
-     (.writeEndDocument writer))
-    (decode [_this ^BsonReader reader ^DecoderContext ctx]
-      (.readStartDocument reader)
-      (let [m (loop [m* (on-read-init)]
-                (let [token (.readBsonType reader)]
-                  (cond
-                    ;; Finished?
-                    (= BsonType/END_OF_DOCUMENT token)
-                    (on-read-finished m*)
-                    ;; Read nil?
-                    (= BsonType/NULL token)
-                    (let [k (.readName reader)
-                          k (if keywords? (keyword k) k)]
-                      (.readNull reader)
-                      (recur (on-assoc m* k nil)))
-                    :else
-                    (let [clazz (bson-type->class token *overrides*)
-                          codec (.get registry clazz)
-                          k     (.readName reader)
-                          k     (if keywords? (keyword k) k)
-                          v     (.decode codec reader ctx)]
-                      (recur (on-assoc m* k v))))))]
-        (.readEndDocument reader)
-        m))))
+  (let [->str (k->str allow-qualified?)
+        ->key (str->k keywords? allow-qualified?)]
+    (reify Codec
+      (getEncoderClass [_this] APersistentMap)
+      (^void encode [_this ^BsonWriter writer m ^EncoderContext ctx]
+       (.writeStartDocument writer)
+       (run! (fn [[k v]]
+               (.writeName writer (->str k))
+               (if (nil? v)
+                 (.writeNull writer)
+                 (let [clazz (class v)
+                       c     (.get registry clazz)]
+                   (.encodeWithChildContext ctx c writer v))))
+             m)
+       (.writeEndDocument writer))
+      (decode [_this ^BsonReader reader ^DecoderContext ctx]
+        (.readStartDocument reader)
+        (let [m (loop [m* (on-read-init)]
+                  (let [token (.readBsonType reader)]
+                    (cond
+                      ;; Finished?
+                      (= BsonType/END_OF_DOCUMENT token)
+                      (on-read-finished m*)
+                      ;; Read nil?
+                      (= BsonType/NULL token)
+                      (let [k (->key (.readName reader))]
+                        (.readNull reader)
+                        (recur (on-assoc m* k nil)))
+                      :else
+                      (let [clazz (bson-type->class token *overrides*)
+                            codec (.get registry clazz)
+                            k     (->key (.readName reader))
+                            v     (.decode codec reader ctx)]
+                        (recur (on-assoc m* k v))))))]
+          (.readEndDocument reader)
+          m)))))
 
 (defn map-codec
   "Build `Codec` for `APersistentMap`."
@@ -242,26 +268,27 @@
 (defn keyword-codec
   "A `Codec` for `Keyword`."
   [{:keys [allow-qualified?]}]
-  (reify Codec
-    (getEncoderClass [_this] Keyword)
-    (^void encode [_this ^BsonWriter writer k ^EncoderContext _ctx]
-     (when (and (qualified-keyword? k) (not allow-qualified?))
-       (throw (ex-info "Cannot serialize qualified keywords" {:k k})))
-     (.writeString writer (name k)))
-    (decode [_this ^BsonReader reader ^DecoderContext _ctx]
-      (keyword (.readString reader)))))
+  (let [->str (k->str allow-qualified?)
+        ->key (str->k true allow-qualified?)]
+    (reify Codec
+      (getEncoderClass [_this] Keyword)
+      (^void encode [_this ^BsonWriter writer k ^EncoderContext _ctx]
+       (.writeString writer (->str k)))
+      (decode [_this ^BsonReader reader ^DecoderContext _ctx]
+        (->key (.readString reader))))))
 
 (defn symbol-codec
   "A `Codec` for `Symbol`."
   [{:keys [allow-qualified?]}]
-  (reify Codec
-    (getEncoderClass [_this] Symbol)
-    (^void encode [_this ^BsonWriter writer sym ^EncoderContext _ctx]
-     (when (and (qualified-symbol? sym) (not allow-qualified?))
-       (throw (ex-info "Cannot serialize qualified symbols" {:sym sym})))
-     (.writeString writer (name sym)))
-    (decode [_this ^BsonReader reader ^DecoderContext _ctx]
-      (symbol (.readString reader)))))
+  (let [->str (k->str allow-qualified?)]
+    (reify Codec
+      (getEncoderClass [_this] Symbol)
+      (^void encode [_this ^BsonWriter writer sym ^EncoderContext _ctx]
+       (.writeString writer (->str sym)))
+      (decode [_this ^BsonReader reader ^DecoderContext _ctx]
+        ;; TODO: Ideally we ought to do similar checks as `str->k`, but
+        ;; at the moment this decoder is never invoked.
+        (symbol (.readString reader))))))
 
 (def sanitizing-string-codec
   "A `Codec` for `String` which sanitizes NULLs.
