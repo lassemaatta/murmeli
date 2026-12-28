@@ -5,11 +5,17 @@
             [murmeli.impl.convert :as c]
             [murmeli.specs]
             [murmeli.test.generators :as mg])
-  (:import [clojure.lang PersistentTreeMap]
+  (:import [clojure.lang PersistentHashMap PersistentHashSet PersistentTreeMap]
            [java.nio ByteBuffer]
            [java.util.regex Pattern]
-           [org.bson BsonBinaryReader BsonBinaryWriter ByteBufNIO]
-           [org.bson.codecs Codec DecoderContext EncoderContext]
+           [org.bson BsonBinaryReader
+                     BsonBinaryWriter
+                     BsonType
+                     ByteBufNIO]
+           [org.bson.codecs BsonTypeClassMap
+                            Codec
+                            DecoderContext
+                            EncoderContext]
            [org.bson.codecs.configuration CodecRegistry]
            [org.bson.io BasicOutputBuffer ByteBufferBsonInput OutputBuffer]
            [org.bson.types ObjectId]))
@@ -116,7 +122,7 @@
           (is (= (keys input)
                  (keys output)))))))
   (testing "long input"
-    (let [ ks   [:a :b :c :d :e :f :g :h :i :j :k :l :m :n :o :p :q :r :s :t :u :v :x :y :z]
+    (let [ks    [:a :b :c :d :e :f :g :h :i :j :k :l :m :n :o :p :q :r :s :t :u :v :x :y :z]
           input (apply array-map (interleave (shuffle ks) (range)))]
       (testing "no ordering"
         (let [output (roundtrip input)]
@@ -140,3 +146,11 @@
       true
       (catch Exception _
         false))))
+
+(deftest read-as-set-test
+  (binding [c/*overrides* (BsonTypeClassMap. {BsonType/ARRAY              PersistentHashSet
+                                              BsonType/DOCUMENT           PersistentHashMap
+                                              BsonType/REGULAR_EXPRESSION Pattern})]
+    (let [input {:foo #{1 2 3}
+                 :bar #{nil}}]
+      (is (= input (roundtrip input))))))
