@@ -64,21 +64,24 @@
   {:pre [(map? m) registry]}
   (BsonDocumentWrapper/asBsonDocument m registry))
 
+(def ^:private ctx (-> (DecoderContext/builder) .build))
+
 (defn map->document
-  "Convert a map to a `Document`."
+  "Convert a map `m` to a `Document`.
+  We cannot convert maps directly to `Document`s, so we must first
+  convert the map into BSON."
   ^Document [m ^CodecRegistry registry]
-  (let [bson   (map->bson m registry)
-        codec  (.get registry Document)
-        reader (.asBsonReader bson)
-        ctx    (-> (DecoderContext/builder) .build)]
-    (.decode codec reader ctx)))
+  {:pre [(map? m) registry]}
+  (let [bson  (map->bson m registry)
+        codec (.get registry Document)]
+    (with-open [reader (.asBsonReader bson)]
+      (.decode codec reader ctx))))
 
 (defn bson-document->map
   [^BsonDocument bson ^CodecRegistry registry]
-  (let [codec  (.get registry PersistentHashMap)
-        reader (.asBsonReader bson)
-        ctx    (-> (DecoderContext/builder) .build)]
-    (.decode codec reader ctx)))
+  (let [codec (.get registry PersistentHashMap)]
+    (with-open [reader (.asBsonReader bson)]
+      (.decode codec reader ctx))))
 
 (defn document->map
   "Convert a `Document` to a map."
