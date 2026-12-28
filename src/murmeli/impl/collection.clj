@@ -387,7 +387,7 @@
    collection
    query
    & {:as options}]
-  {:pre [conn collection (seq query)]}
+  {:pre [conn collection (map? query)]}
   (let [coll     (db/get-collection conn collection)
         registry (.getCodecRegistry coll)
         query    (c/map->bson query registry)
