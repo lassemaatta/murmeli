@@ -4,6 +4,7 @@
                          APersistentSet
                          APersistentVector
                          Keyword
+                         Named
                          PersistentArrayMap
                          PersistentHashMap
                          PersistentVector
@@ -115,6 +116,8 @@
      (run! (fn [[k v]]
              (when (and (qualified-ident? k) (not allow-qualified?))
                (throw (ex-info "Cannot serialize qualified map keys" {:k k})))
+             (when-not (or (string? k) (instance? Named k))
+               (throw (ex-info "Cannot represent key as a BSON string key" {:k k})))
              (.writeName writer (name k))
              (if (nil? v)
                (.writeNull writer)
@@ -126,24 +129,24 @@
     (decode [_this ^BsonReader reader ^DecoderContext ctx]
       (.readStartDocument reader)
       (let [m (loop [m* (on-read-init)]
-                (cond
-                  ;; Finished?
-                  (= BsonType/END_OF_DOCUMENT (.readBsonType reader))
-                  (on-read-finished m*)
-                  ;; Read nil?
-                  (= BsonType/NULL (.getCurrentBsonType reader))
-                  (let [k (.readName reader)
-                        k (if keywords? (keyword k) k)]
-                    (.readNull reader)
-                    (recur (on-assoc m* k nil)))
-                  :else
-                  (let [current (.getCurrentBsonType reader)
-                        clazz   (bson-type->class current overrides)
-                        codec   (.get registry clazz)
-                        k       (.readName reader)
-                        k       (if keywords? (keyword k) k)
-                        v       (.decode codec reader ctx)]
-                    (recur (on-assoc m* k v)))))]
+                (let [token (.readBsonType reader)]
+                  (cond
+                    ;; Finished?
+                    (= BsonType/END_OF_DOCUMENT token)
+                    (on-read-finished m*)
+                    ;; Read nil?
+                    (= BsonType/NULL token)
+                    (let [k (.readName reader)
+                          k (if keywords? (keyword k) k)]
+                      (.readNull reader)
+                      (recur (on-assoc m* k nil)))
+                    :else
+                    (let [clazz   (bson-type->class token overrides)
+                          codec   (.get registry clazz)
+                          k       (.readName reader)
+                          k       (if keywords? (keyword k) k)
+                          v       (.decode codec reader ctx)]
+                      (recur (on-assoc m* k v))))))]
         (.readEndDocument reader)
         m))))
 
@@ -189,17 +192,17 @@
     (decode [_this ^BsonReader reader ^DecoderContext ctx]
       (.readStartArray reader)
       (let [xs (loop [xs* (transient [])]
-                 (cond
-                   ;; Finished?
-                   (= BsonType/END_OF_DOCUMENT (.readBsonType reader))
-                   (persistent! xs*)
-                   :else
-                   (let [current (.getCurrentBsonType reader)]
-                     (if (= BsonType/NULL current)
+                 (let [token (.readBsonType reader)]
+                   (cond
+                     ;; Finished?
+                     (= BsonType/END_OF_DOCUMENT token)
+                     (persistent! xs*)
+                     :else
+                     (if (= BsonType/NULL token)
                        (do
                          (.readNull reader)
                          (recur (conj! xs* nil)))
-                       (let [clazz (bson-type->class current overrides)
+                       (let [clazz (bson-type->class token overrides)
                              codec (.get registry clazz)
                              x     (.decode codec reader ctx)]
                          (recur (conj! xs* x)))))))]
@@ -218,16 +221,16 @@
     (decode [_this ^BsonReader reader ^DecoderContext ctx]
       (.readStartArray reader)
       (let [xs (loop [xs* (transient #{})]
-                 (cond
-                   ;; Finished?
-                   (= BsonType/END_OF_DOCUMENT (.readBsonType reader))
-                   (persistent! xs*)
-                   :else
-                   (let [current (.getCurrentBsonType reader)
-                         clazz   (bson-type->class current overrides)
-                         codec   (.get registry clazz)
-                         x       (.decode codec reader ctx)]
-                     (recur (conj! xs* x)))))]
+                 (let [token (.readBsonType reader)]
+                   (cond
+                     ;; Finished?
+                     (= BsonType/END_OF_DOCUMENT token)
+                     (persistent! xs*)
+                     :else
+                     (let [clazz   (bson-type->class token overrides)
+                           codec   (.get registry clazz)
+                           x       (.decode codec reader ctx)]
+                       (recur (conj! xs* x))))))]
         (.readEndArray reader)
         xs))))
 
