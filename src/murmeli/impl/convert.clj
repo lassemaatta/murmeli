@@ -265,11 +265,11 @@
 
 (def sanitizing-string-codec
   "A `Codec` for `String` which sanitizes NULLs.
-  This isn't stricly necessary (anymore) due to https://github.com/mongodb/mongo-java-driver/pull/786."
+  This isn't strictly necessary (anymore) due to https://github.com/mongodb/mongo-java-driver/pull/786."
   (reify Codec
     (getEncoderClass [_this] String)
     (^void encode [_this ^BsonWriter writer s ^EncoderContext _ctx]
-     (.writeString writer (.replaceAll ^String s "\0" "")))
+     (.writeString writer (.replace ^String s "\0" "")))
     (decode [_this ^BsonReader reader ^DecoderContext _ctx]
       (.readString reader))))
 
