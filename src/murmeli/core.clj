@@ -98,7 +98,7 @@
 
   Options:
   * `batch-size` -- Number of documents per batch
-  * `keywords?` -- If true, return collection names as keywords. Default: true.
+  * `keywords?` -- If true, return database names as keywords. Default: true.
 
   Returns a reducible ([IReduceInit](https://github.com/clojure/clojure/blob/master/src/jvm/clojure/lang/IReduceInit.java)),
   which can be reduced (using `reduce`, `into`, `transduce`, `run!`..) to execute the query and produce the database names."
@@ -112,9 +112,9 @@
 
   Options:
   * `batch-size` -- Number of documents per batch
-  * `keywords?` -- If true, return collection names as keywords. Default: true.
+  * `keywords?` -- If true, return database names as keywords. Default: true.
 
-  Returns a set of database names.  "
+  Returns a set of database names."
   {:arglists '([conn & {:keys [batch-size
                                keywords?]}])}
   [conn & {:as options}]
@@ -805,7 +805,7 @@
 (defn find-one-and-update!
   "Find a document and update it.
   Returns the document, or `nil` if none found. The `return` argument controls
-  whether we return the document before or after the replacement.
+  whether we return the document before or after the update.
 
   See https://www.mongodb.com/docs/drivers/java/sync/current/crud/compound-operations/#find-and-update"
   {:arglists '([conn collection query updates & {:keys [array-filters
