@@ -402,7 +402,12 @@
         (is (match? {:modified 0
                      :matched  0
                      :_id      m/object-id?}
-                    (m/update-one! conn coll {:quuz "kukka"} {$set {:foo 10}} {:upsert? true})))))))
+                    (m/update-one! conn coll {:quuz "kukka"} {$set {:foo 10}} {:upsert? true}))))
+      (testing "upsert document with integer ID"
+        (is (= {:modified 0
+                :matched  0
+                :_id      123}
+               (m/update-one! conn coll {:foo "unknown"} {$set {:_id 123}} {:upsert? true})))))))
 
 (deftest update-many-test
   (test-utils/with-matrix

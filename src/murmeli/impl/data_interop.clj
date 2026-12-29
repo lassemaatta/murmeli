@@ -695,13 +695,13 @@
       (some? ordered?)           (.ordered (boolean ordered?)))))
 
 (defn update-result->map
-  [^UpdateResult result]
+  [^UpdateResult result registry]
   (let [id (.getUpsertedId result)]
     ;; There doesn't seem to be a way to verify that the query would match
     ;; just a single document because matched count is always either 0 or 1 :(
     (cond-> {:modified (.getModifiedCount result)
              :matched  (.getMatchedCount result)}
-      id (assoc :_id (c/bson-value->document-id id)))))
+      id (assoc :_id (c/bson-value->document-id id registry)))))
 
 (defn get-full-document
   "Should the change stream contain the updated document"

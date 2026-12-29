@@ -146,7 +146,7 @@
                    :else                 (.insertOne coll doc))
         id       (.getInsertedId result)]
     (cond-> {:acknowledged? (.wasAcknowledged result)}
-      id (assoc :_id (c/bson-value->document-id id)))))
+      id (assoc :_id (c/bson-value->document-id id registry)))))
 
 (defn insert-many!
   [{::client/keys [^ClientSession session] :as conn}
@@ -169,7 +169,7 @@
      :_ids          (->> (.getInsertedIds result)
                           (filter identity)
                           (sort-by key)
-                          (mapv (comp c/bson-value->document-id val)))}))
+                          (mapv (comp (fn [v] (c/bson-value->document-id v registry)) val)))}))
 
 ;; Updates
 
@@ -192,7 +192,7 @@
                    session               (.updateOne coll session filter updates)
                    options               (.updateOne coll filter updates options)
                    :else                 (.updateOne coll filter updates))]
-    (di/update-result->map result)))
+    (di/update-result->map result registry)))
 
 (defn update-many!
   [{::client/keys [^ClientSession session] :as conn}
@@ -213,7 +213,7 @@
                    session               (.updateMany coll session filter updates)
                    options               (.updateMany coll filter updates options)
                    :else                 (.updateMany coll filter updates))]
-    (di/update-result->map result)))
+    (di/update-result->map result registry)))
 
 ;; Replace
 
@@ -235,7 +235,7 @@
                    session               (.replaceOne coll session filter replacement)
                    options               (.replaceOne coll filter replacement options)
                    :else                 (.replaceOne coll filter replacement))]
-    (di/update-result->map result)))
+    (di/update-result->map result registry)))
 
 ;; Deletes
 

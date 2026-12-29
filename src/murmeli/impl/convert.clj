@@ -51,14 +51,6 @@
   ^BsonObjectId [^ObjectId id]
   (BsonObjectId. id))
 
-(defn bson-value->document-id
-  "The inserted ID is either a `BsonObjectId` or `BsonString`"
-  [^BsonValue v]
-  (let [t (.getBsonType v)]
-    (cond
-      (= t BsonType/STRING)    (-> v .asString .getValue)
-      (= t BsonType/OBJECT_ID) (-> v .asObjectId .getValue))))
-
 (defn map->bson
   "Convert a map to a `Bson`, which can produce a `BsonDocument`."
   ^BsonDocumentWrapper [m ^CodecRegistry registry]
@@ -90,6 +82,15 @@
   (-> doc
       (.toBsonDocument BsonDocument registry)
       (bson-document->map registry)))
+
+(defn bson-value->document-id
+  "Convert given `id` BSON value into a suitable Clojure/Java object.`"
+  [^BsonValue id registry]
+  (let [doc (BsonDocument.)]
+    ;; Instead of manually dispatching on the BsonValue type (string? object id? something else?),
+    ;; construct a document and leverage the CodecRegistry to convert it.
+    (.put doc "_id" id)
+    (-> (bson-document->map doc registry) first val)))
 
 ;; TODO: pass this through options when building registry
 (def ^:dynamic *overrides* (BsonTypeClassMap. {BsonType/ARRAY              PersistentVector
