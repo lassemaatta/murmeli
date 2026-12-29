@@ -484,7 +484,7 @@
         return                     (.returnDocument (case return
                                                       :after  ReturnDocument/AFTER
                                                       :before ReturnDocument/BEFORE))
-        (some? upsert?)            (.upsert upsert?)
+        (some? upsert?)            (.upsert (boolean upsert?))
         variables                  (.let variables)))))
 
 (defn make-find-one-and-update-options
@@ -517,7 +517,7 @@
                                                       :after  ReturnDocument/AFTER
                                                       :before ReturnDocument/BEFORE))
         sort                       (.sort sort)
-        (some? upsert?)            (.upsert upsert?)
+        (some? upsert?)            (.upsert (boolean upsert?))
         variables                  (.let variables)))))
 
 (defn make-count-options
