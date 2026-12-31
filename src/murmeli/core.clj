@@ -500,7 +500,7 @@
   * `comment` -- Operation comment string
 
   Returns a map with:
-  * `id` -- `_id` of the inserted document (`String` or `ObjectId`)
+  * `_id` -- `_id` of the inserted document (`String` or `ObjectId`)
   * `acknowledged?` -- True if the insertion was acknowledged
 
   See https://www.mongodb.com/docs/drivers/java/sync/current/crud/insert/#insert-a-single-document"
