@@ -63,7 +63,7 @@
     (log/debugf "Downloaded '%s'" (-> response :file :_id))
     response))
 
-(defn find
+(defn find-reducible
   {:arglists '([conn & {:keys [batch-size
                                collation-options
                                limit
@@ -73,6 +73,17 @@
                                sort]}])}
   [conn & {:as options}]
   (gfs/find conn options))
+
+(defn find-all
+  {:arglists '([conn & {:keys [batch-size
+                               collation-options
+                               limit
+                               max-time-ms
+                               query
+                               skip
+                               sort]}])}
+  [conn & {:as options}]
+  (into [] (find-reducible conn options)))
 
 (defn delete!
   [conn id]

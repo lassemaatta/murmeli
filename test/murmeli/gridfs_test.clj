@@ -50,7 +50,7 @@
               id       (gfs/upload-stream! conn filename source {:doc doc})]
           (is (instance? ObjectId id))))
       (testing "find all"
-        (let [results (gfs/find conn)]
+        (let [results (gfs/find-all conn)]
           (is (match? [{:_id         #(instance? ObjectId %)
                         :chunk-size  261120
                         :filename    "plain-file.txt"
@@ -63,13 +63,13 @@
                         :filename    "plain-file-with-meta.txt"
                         :length      36
                         :upload-date inst?}]
-                      (into [] results)))))
+                      results))))
       (testing "rename"
-        (let [[{:keys [_id]} :as results] (into [] (gfs/find conn {:query {:filename "plain-file.txt"}}))]
+        (let [[{:keys [_id]} :as results] (gfs/find-all conn {:query {:filename "plain-file.txt"}})]
           (is (= 1 (count results)))
           (gfs/rename! conn _id "new-filename.txt")))
       (testing "find all"
-        (let [results (gfs/find conn)]
+        (let [results (gfs/find-all conn)]
           (is (match? [{:_id         #(instance? ObjectId %)
                         :chunk-size  261120
                         :filename    "new-filename.txt"
@@ -82,7 +82,7 @@
                         :filename    "plain-file-with-meta.txt"
                         :length      36
                         :upload-date inst?}]
-                      (into [] results))))))))
+                      results)))))))
 
 (deftest upload-download-test
   (test-utils/with-matrix
@@ -104,7 +104,7 @@
                                :length      36
                                :upload-date inst?}]
             (testing "find file"
-              (let [[file :as results] (into [] (gfs/find conn {:query {:_id id}}))]
+              (let [[file :as results] (gfs/find-all conn {:query {:_id id}})]
                 (is (= 1 (count results)))
                 (is (match? expected-file file))))
             (testing "download file by id"
@@ -130,15 +130,15 @@
                         :bar 42}
               id       (gfs/upload-stream! conn filename source {:doc doc})]
           (testing "find file"
-            (let [results (into [] (gfs/find conn {:query {:_id id}}))]
+            (let [results (gfs/find-all conn {:query {:_id id}})]
               (is (= 1 (count results))))
-            (let [results (into [] (gfs/find conn {:query {:filename filename}}))]
+            (let [results (gfs/find-all conn {:query {:filename filename}})]
               (is (= 1 (count results)))))
           (gfs/delete! conn id)
           (testing "find file"
-            (let [results (into [] (gfs/find conn {:query {:_id id}}))]
+            (let [results (gfs/find-all conn {:query {:_id id}})]
               (is (zero? (count results))))
-            (let [results (into [] (gfs/find conn {:query {:filename filename}}))]
+            (let [results (gfs/find-all conn {:query {:filename filename}})]
               (is (zero? (count results))))))))))
 
 (deftest drop-bucket-test
@@ -149,10 +149,10 @@
 
         (testing "upload file"
           (gfs/upload-stream! conn "dummy.txt" (str->stream "foo"))
-          (is (= 1 (count (into [] (gfs/find conn))))
+          (is (= 1 (count (gfs/find-all conn)))
               "bucket contains a single file"))
         (gfs/drop-bucket! conn)
-        (is (zero? (count (into [] (gfs/find conn))))
+        (is (zero? (count (gfs/find-all conn)))
             "no files after dropping bucket")))
 
     (testing "delete other bucket"
@@ -161,20 +161,20 @@
 
         (testing "upload file"
           (gfs/upload-stream! conn "dummy.txt" (str->stream "foo"))
-          (is (= 1 (count (into [] (gfs/find conn))))
+          (is (= 1 (count (gfs/find-all conn)))
               "bucket contains a single file"))
 
         (testing "create and delete some other bucket by instance"
           (let [conn (gfs/with-bucket conn "other-bucket")]
             (testing "upload file"
               (gfs/upload-stream! conn "dummy-2.txt" (str->stream "foo"))
-              (is (= 1 (count (into [] (gfs/find conn))))
+              (is (= 1 (count (gfs/find-all conn)))
                   "bucket contains a single file"))
 
             (let [bucket (gfs/create-bucket conn "other-bucket")]
               (gfs/drop-bucket! conn bucket)
 
-              (is (zero? (count (into [] (gfs/find conn))))
+              (is (zero? (count (gfs/find-all conn)))
                   "file in other-bucket removed"))))
 
         (testing "create and delete some other bucket by name"
@@ -182,20 +182,20 @@
                 conn        (gfs/with-bucket conn bucket-name)]
             (testing "upload file"
               (gfs/upload-stream! conn "dummy-3.txt" (str->stream "foo"))
-              (is (= 1 (count (into [] (gfs/find conn))))
+              (is (= 1 (count (gfs/find-all conn)))
                   "bucket contains a single file"))
             (gfs/drop-bucket! conn bucket-name)
-            (is (zero? (count (into [] (gfs/find conn))))
+            (is (zero? (count (gfs/find-all conn)))
                 "file in yet-another-bucket removed")))
 
-        (is (= 1 (count (into [] (gfs/find conn))))
+        (is (= 1 (count (gfs/find-all conn)))
             "original file in bucket")))
 
     (testing "anonymous bucket"
       (let [conn (-> (test-utils/get-conn)
                      gfs/with-bucket)]
         (gfs/upload-stream! conn "dummy-4.txt" (str->stream "foo"))
-        (is (= 1 (count (into [] (gfs/find conn)))))
+        (is (= 1 (count (gfs/find-all conn))))
         (gfs/drop-bucket! conn)))
 
     (testing "invalid bucket name"
